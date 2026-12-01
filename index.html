@@ -219,6 +219,18 @@ nav.tabs .us .bub svg{width:20px;height:20px;fill:#fff;margin-bottom:-3px}
 .scene .tapme{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(20,5,12,.5);color:#fff;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 @keyframes flick{from{transform:scaleY(.93) skewX(-2deg)}to{transform:scaleY(1.06) skewX(2deg)}}
 @keyframes blink{from{opacity:.55}to{opacity:1}}
+.fire-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scene.live #flame,.scene.live .glow,.scene.live .smoke{display:none}
+.scene .ember{stroke:#ff7a1a;opacity:calc(.12 + .88*var(--f,0));animation:emb 1.7s ease-in-out infinite alternate}
+@keyframes emb{from{stroke:#e0461a}to{stroke:#ffc04a}}
+.scene .cat-b{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.012,1.05)}}
+.scene .tail{transform-box:fill-box;transform-origin:0% 100%;animation:tail 4.2s ease-in-out infinite}
+@keyframes tail{50%{transform:rotate(-9deg)}}
+.scene .steam{opacity:0;animation:steam 3.2s ease-in infinite}.scene .steam.b{animation-delay:1.6s}
+@keyframes steam{0%{transform:translateY(0);opacity:0}30%{opacity:.6}100%{transform:translateY(-16px);opacity:0}}
+.scene .sock{transform-box:fill-box;transform-origin:50% 0;animation:swing 5s ease-in-out infinite}
+@keyframes swing{50%{transform:rotate(3deg)}}
 .spark{position:absolute;pointer-events:none;font-family:Unbounded,Onest,sans-serif;font-weight:700;font-size:20px;color:#ffd84a;text-shadow:0 2px 10px rgba(0,0,0,.5);animation:sp .8s ease-out forwards}
 @keyframes sp{to{transform:translateY(-56px) scale(1.2);opacity:0}}
 .hstats{display:grid;gap:12px}
@@ -560,6 +572,68 @@ const myTeaser = () => { const r = role(); return r ? arr('teasers').find(t => t
 const rateField = (cur, label = 'Оценка') => `<div class="f"><label>${label}</label><div class="rate">${[5,4,3,2,1].map(n => `<input type="radio" name="rating" id="r${n}" value="${n}" ${+cur === n ? 'checked' : ''}><label for="r${n}" aria-label="${n}">♥</label>`).join('')}</div></div>`;
 const ticket = (k, title, sub) => `<div class="ticket ${ui.spinning ? 'spin' : ''}"><div class="k">${k}</div><div class="idea" id="ideaT">${title}</div><div>${sub}</div></div>`;
 
+/* ---------- живой огонь (canvas) ---------- */
+const FX = {p: [], s: [], m: [], t: 0, run: false, burst: 0, flare: 0, f: 0, sp: null};
+const ARCH = typeof Path2D === 'function' ? new Path2D('M122 208V138a58 50 0 0 1 116 0v70z') : null;
+const liveFire = () => !!ARCH && !reduced();
+const rr = (a, b) => a + Math.random() * (b - a);
+function fxSprites() {
+  if (FX.sp) return FX.sp;
+  const mk = c => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(.35, `rgba(${c},.55)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return cv; };
+  return FX.sp = {core: mk('255,226,150'), yel: mk('255,196,70'), org: mk('255,112,28'), red: mk('185,38,12'), smoke: mk('118,108,114'), glow: mk('255,138,48')};
+}
+const fxSpark = big => ({x: 180 + rr(-18, 18), y: rr(168, 190), vx: rr(-.6, .6), vy: -rr(1.2, big ? 3.6 : 2.4), life: 0, max: rr(40, 85)});
+function fxBurst() { FX.burst = 14; FX.flare = 1; FX.f = fireNow() / 100; for (let i = 0; i < 14; i++) FX.s.push(fxSpark(1)); }
+function fxStart() { if (FX.run || !liveFire() || !$('#fireCv')) return; FX.run = true; requestAnimationFrame(fxLoop); }
+function fxLoop() {
+  const cv = $('#fireCv');
+  if (!cv || ui.view !== 'us' || ui.gseg !== 'fire') { FX.run = false; return; }
+  requestAnimationFrame(fxLoop);
+  const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d'), sp = fxSprites(), sc = W / 360;
+  if (FX.t++ % 30 === 0) FX.f = fireNow() / 100;
+  const f = FX.f, t = FX.t;
+  const fl = .72 + .13 * Math.sin(t * .13) + .09 * Math.sin(t * .37 + 1) + .06 * Math.sin(t * .91 + 2);
+  if (FX.flare > 0) FX.flare = Math.max(0, FX.flare - .035);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(sc, 0, 0, sc, 0, 0);
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = Math.min(.62, (f > 0 ? .1 + .34 * f : .03) * fl + FX.flare * .22);
+  g.drawImage(sp.glow, -50, 0, 460, 340);
+  if (f > 0) {
+    const n = Math.round(1 + 6 * f) + (FX.burst > 0 ? 5 : 0), boost = FX.burst > 0 ? 1.45 : 1;
+    for (let i = 0; i < n; i++) FX.p.push({x: 180 + rr(-27, 27) * (.5 + .5 * f), y: rr(189, 198), vx: rr(-.25, .25), vy: -rr(.9, 1.9) * (.55 + .6 * f) * boost, life: 0, max: rr(28, 52) * (.6 + .6 * f), size: rr(9, 16) * (.55 + .55 * f), seed: rr(0, 6.28)});
+    if (Math.random() < .04 + .14 * f) FX.s.push(fxSpark());
+  }
+  if (FX.burst > 0) FX.burst--;
+  if (f < .2 && Math.random() < .1) FX.m.push({x: 180 + rr(-14, 14), y: 188, vx: rr(-.15, .15), vy: -rr(.25, .5), life: 0, max: rr(120, 200), size: rr(6, 10)});
+  if (FX.p.length > 700) FX.p.splice(0, FX.p.length - 700);
+  g.save(); g.clip(ARCH);
+  g.globalAlpha = (f > 0 ? .3 + .25 * f : .16) * fl; g.drawImage(sp.org, 116, 178, 128, 36);
+  for (let i = FX.p.length - 1; i >= 0; i--) {
+    const p = FX.p[i]; p.life++; const k = p.life / p.max;
+    if (k >= 1) { FX.p.splice(i, 1); continue; }
+    p.vx += (180 - p.x) * .0016 + Math.sin(t * .09 + p.seed + p.y * .05) * .05; p.vx *= .96; p.x += p.vx; p.y += p.vy; p.vy *= .995;
+    const sz = p.size * (1 - k * .65), im = k < .14 ? sp.core : k < .42 ? sp.yel : k < .74 ? sp.org : sp.red;
+    g.globalAlpha = (1 - k) * (k < .14 ? .32 : .5); g.drawImage(im, p.x - sz, p.y - sz * 1.3, sz * 2, sz * 2.6);
+  }
+  for (let i = FX.s.length - 1; i >= 0; i--) {
+    const p = FX.s[i]; p.life++;
+    if (p.life > p.max) { FX.s.splice(i, 1); continue; }
+    p.vx += rr(-.08, .08); p.x += p.vx; p.y += p.vy; p.vy *= .985;
+    g.globalAlpha = (1 - p.life / p.max) * (Math.random() < .2 ? .35 : 1); g.drawImage(sp.yel, p.x - 2, p.y - 2, 4, 4);
+  }
+  g.globalCompositeOperation = 'source-over';
+  for (let i = FX.m.length - 1; i >= 0; i--) {
+    const p = FX.m[i]; p.life++; const k = p.life / p.max;
+    if (k >= 1) { FX.m.splice(i, 1); continue; }
+    p.x += p.vx + Math.sin(t * .03 + i) * .15; p.y += p.vy;
+    const sz = p.size * (1 + k * 2.5); g.globalAlpha = (1 - k) * .24 * Math.min(1, k * 5); g.drawImage(sp.smoke, p.x - sz, p.y - sz, sz * 2, sz * 2);
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+
 /* ---------- игра «Семейный очаг» ---------- */
 const UPG = [
  {k:'wood', n:'Дрова', d:'+1 тепла за каждое касание', base:15, g:1.55, max:25, c:'#a5683f'},
@@ -630,7 +704,7 @@ const leftTxt = f => { const h = f / decayPerH(); return h >= 24 ? `через $
 const FLAME = 'M180 196c-30 0-42-22-34-46 4-12 12-20 14-34 8 10 10 18 10 26 4-20 12-36 26-48 0 16 8 26 14 38 4 10 6 18 4 26 4-4 8-10 8-18 10 14 12 32 4 46-8 10-22 10-46 10z';
 function sceneSvg() {
   const L = lvlIdx(lifetime()), u = k => upLvl(k) > 0, onBlanket = u('blanket') ? 0 : 12;
-  const sock = (x, c) => `<g transform="translate(${x} 76)"><path d="M0 0h14v22c0 6 4 8 10 8v8H6c-4 0-6-2-6-6z" fill="${c}"/><rect x="-1" y="0" width="16" height="6" rx="2" fill="#fff"/></g>`;
+  const sock = (x, c) => `<g transform="translate(${x} 76)"><g class="sock"><path d="M0 0h14v22c0 6 4 8 10 8v8H6c-4 0-6-2-6-6z" fill="${c}"/><rect x="-1" y="0" width="16" height="6" rx="2" fill="#fff"/></g></g>`;
   return `<svg viewBox="0 0 360 240" aria-hidden="true"><defs><linearGradient id="hw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c2537"/><stop offset="1" stop-color="#2e1019"/></linearGradient><radialGradient id="hg" cx=".5" cy=".78" r=".62"><stop offset="0" stop-color="#ffb347" stop-opacity=".95"/><stop offset="1" stop-color="#ff6a3d" stop-opacity="0"/></radialGradient></defs>
   <rect width="360" height="240" fill="url(#hw)"/><rect y="206" width="360" height="34" fill="#250d14"/><path d="M0 206h360M60 206v34M150 206v34M250 206v34" stroke="#3a1621" stroke-width="2"/>
   <ellipse class="glow" cx="180" cy="172" rx="175" ry="125" fill="url(#hg)"/>
@@ -639,15 +713,15 @@ function sceneSvg() {
   <rect x="78" y="60" width="204" height="16" rx="6" fill="#b9774a"/><rect x="78" y="60" width="204" height="5" rx="2.5" fill="#d0905f"/>
   <rect x="232" y="30" width="34" height="30" rx="4" fill="#f3e3d1"/><rect x="236" y="34" width="26" height="22" rx="2" fill="#ffd0dc"/><path transform="translate(240.5 36.5) scale(.72)" d="${HP}" fill="#ff3d6e"/>
   ${L >= 3 ? sock(100, '#ff8a5c') + sock(246, '#ff4f8b') : ''}
-  ${u('garland') ? `<path d="M80 75q25 16 50 0q25 16 50 0q25 16 50 0q25 16 50 0" stroke="#2f5d3a" stroke-width="3" fill="none"/>${[[105,'#ffd84a'],[155,'#ff4f7b'],[205,'#7cd3ff'],[255,'#9be3c1']].map(([x, c]) => `<circle class="bulb" cx="${x}" cy="84" r="5" fill="${c}"/>`).join('')}` : ''}
-  ${u('kettle') ? '<g transform="translate(98 30)"><path d="M4 30c-2-14 4-24 16-24s18 10 16 24z" fill="#4fb3a0"/><rect x="12" y="2" width="16" height="5" rx="2" fill="#3a8a7b"/><path d="M36 16l10-7" stroke="#4fb3a0" stroke-width="5" stroke-linecap="round"/></g>' : ''}
-  <g><rect x="138" y="186" width="84" height="14" rx="7" fill="#6b3a24" transform="rotate(-7 180 193)"/><rect x="138" y="186" width="84" height="14" rx="7" fill="#8a5233" transform="rotate(7 180 193)"/></g>
+  ${u('garland') ? `<path d="M80 75q25 16 50 0q25 16 50 0q25 16 50 0q25 16 50 0" stroke="#2f5d3a" stroke-width="3" fill="none"/>${[[105,'#ffd84a'],[155,'#ff4f7b'],[205,'#7cd3ff'],[255,'#9be3c1']].map(([x, c]) => `<circle class="bulb" cx="${x}" cy="84" r="5" fill="${c}" style="animation-delay:-${(x % 7) * .37}s;animation-duration:${1.3 + (x % 5) * .35}s"/>`).join('')}` : ''}
+  ${u('kettle') ? '<g transform="translate(98 30)"><path d="M4 30c-2-14 4-24 16-24s18 10 16 24z" fill="#4fb3a0"/><rect x="12" y="2" width="16" height="5" rx="2" fill="#3a8a7b"/><path d="M36 16l10-7" stroke="#4fb3a0" stroke-width="5" stroke-linecap="round"/><path class="steam" d="M18 0c-4-5 4-8 0-13" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/><path class="steam b" d="M24 -2c-4-5 4-8 0-13" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>' : ''}
+  <g><rect x="138" y="186" width="84" height="14" rx="7" fill="#6b3a24" transform="rotate(-7 180 193)"/><rect x="138" y="186" width="84" height="14" rx="7" fill="#8a5233" transform="rotate(7 180 193)"/><path class="ember" d="M150 189l14 2M186 196l18 2M164 199l10-1M198 188l12-2" stroke-width="2.5" stroke-linecap="round" fill="none"/></g>
   <g id="flame"><g class="fl a"><path d="${FLAME}" fill="#ff6a1a"/></g><g class="fl b"><path d="${FLAME}" fill="#ffae19" transform="translate(180 196) scale(.7) translate(-180 -196)"/></g><g class="fl c"><path d="${FLAME}" fill="#ffe98a" transform="translate(180 196) scale(.4) translate(-180 -196)"/></g></g>
   <g class="smoke"><path d="M170 178c-8-10 8-16 0-28M190 172c-8-10 8-16 0-28" stroke="#8a7a80" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/></g>
   ${u('wood') ? [[30,198],[54,198],[78,198],[42,177],[66,177],[54,156]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#a5683f"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#7a4a2e" stroke-width="2"/>`).join('') : ''}
   ${u('bellows') ? '<g transform="translate(40 108) rotate(-18)"><rect x="-3" y="-34" width="6" height="14" rx="3" fill="#7a4a2e"/><ellipse rx="15" ry="21" fill="#9a5b34"/><ellipse rx="9" ry="14" fill="#c98d5f"/><rect x="-3" y="19" width="6" height="16" fill="#6c6c6c"/></g>' : ''}
   ${u('blanket') ? '<g transform="translate(282 194)"><rect width="66" height="14" rx="4" fill="#e3264f"/><rect y="5" width="66" height="4" fill="#ffd0dc"/><rect x="18" width="4" height="14" fill="#ffd0dc"/><rect x="44" width="4" height="14" fill="#ffd0dc"/></g>' : ''}
-  ${u('cat') ? `<g transform="translate(0 ${onBlanket})"><path d="M340 186c14 0 14-16 4-18" stroke="#e08f3f" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="318" cy="184" rx="26" ry="12" fill="#f2a65a"/><circle cx="298" cy="176" r="11" fill="#f2a65a"/><path d="M290 170l2-11 7 7zM300 166l6-9 3 10z" fill="#f2a65a"/><path d="M293 177q3 2 6 0M302 177q3 2 6 0" stroke="#5a2f17" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M312 178q4 3 8 0" stroke="#e08f3f" stroke-width="2" fill="none"/></g>` : ''}
+  ${u('cat') ? `<g transform="translate(0 ${onBlanket})"><path class="tail" d="M340 186c14 0 14-16 4-18" stroke="#e08f3f" stroke-width="7" fill="none" stroke-linecap="round"/><g class="cat-b"><ellipse cx="318" cy="184" rx="26" ry="12" fill="#f2a65a"/><circle cx="298" cy="176" r="11" fill="#f2a65a"/><path d="M290 170l2-11 7 7zM300 166l6-9 3 10z" fill="#f2a65a"/><path d="M293 177q3 2 6 0M302 177q3 2 6 0" stroke="#5a2f17" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M312 178q4 3 8 0" stroke="#e08f3f" stroke-width="2" fill="none"/></g></g>` : ''}
   </svg>`;
 }
 function hearthStats() {
@@ -662,7 +736,7 @@ function hearthStats() {
 function hearthCard() {
   const r = role(), f = fireNow(), ach = achSet(), w = r ? wallet(r) : 0;
   let body = '';
-  if (ui.gseg === 'fire') body = `<button class="scene ${f <= 0 ? 'out' : ''}" id="hearth" style="--f:${(f / 100).toFixed(3)}" data-act="tapHearth" aria-label="Подкинуть дров в очаг">${sceneSvg()}<span class="tapme">${f <= 0 ? 'Коснитесь, чтобы разжечь огонь' : 'Касайтесь, чтобы подкинуть дров'}</span></button><div id="hStats" class="hstats">${hearthStats()}</div>`;
+  if (ui.gseg === 'fire') body = `<button class="scene ${f <= 0 ? 'out' : ''} ${liveFire() ? 'live' : ''}" id="hearth" style="--f:${(f / 100).toFixed(3)}" data-act="tapHearth" aria-label="Подкинуть дров в очаг">${sceneSvg()}${liveFire() ? '<canvas id="fireCv" class="fire-cv" aria-hidden="true"></canvas>' : ''}<span class="tapme" ${f > 0 && r && daysOf(r).includes(isoDay(new Date())) ? 'hidden' : ''}>${f <= 0 ? 'Коснитесь, чтобы разжечь огонь' : 'Касайтесь, чтобы подкинуть дров'}</span></button><div id="hStats" class="hstats">${hearthStats()}</div>`;
   else if (ui.gseg === 'shop') body = `<div class="row between"><span class="small mute">Улучшения общие для вас двоих</span><span class="pill">Тепло: ${r ? w.toLocaleString('ru-RU') : '—'}</span></div><div class="list">${UPG.map(u => { const l = upLvl(u.k), max = l >= u.max, c = max ? 0 : upCost(u.k);
       return `<div class="upg"><span class="uico" style="background:${u.c}"></span><div class="body"><div class="t">${u.n} <span class="small mute">${l}/${u.max}</span></div><div class="small mute">${u.d}</div></div><button class="btn sm ${!max && r && w >= c ? '' : 'ghost'}" data-act="buyUp" data-k="${u.k}" ${max || !r ? 'disabled' : ''}>${max ? 'Максимум' : c.toLocaleString('ru-RU')}</button></div>`; }).join('')}</div>
     <p class="small mute" style="margin:0">Тепло приходит и от заботы в приложении: дело +20, свидание +100, подарок +200, сбывшаяся хотелка +50, блюдо +40, фильм +30.${r ? ' Ваше тепло от заботы: ' + careOf(r).toLocaleString('ru-RU') + '.' : ''}</p>`;
@@ -673,7 +747,7 @@ function hearthCard() {
 function paintHearth() {
   const el = $('#hearth'), st = $('#hStats'); if (!el || !st) return;
   const f = fireNow(); el.style.setProperty('--f', (f / 100).toFixed(3)); el.classList.toggle('out', f <= 0);
-  const tm = el.querySelector('.tapme'); if (tm) tm.textContent = f <= 0 ? 'Коснитесь, чтобы разжечь огонь' : 'Касайтесь, чтобы подкинуть дров';
+  const tm = el.querySelector('.tapme'), r = role(); if (tm) { tm.textContent = f <= 0 ? 'Коснитесь, чтобы разжечь огонь' : 'Касайтесь, чтобы подкинуть дров'; tm.hidden = f > 0 && !!r && daysOf(r).includes(isoDay(new Date())); }
   st.innerHTML = hearthStats();
 }
 function tapHearth(e, el) {
@@ -688,7 +762,7 @@ function tapHearth(e, el) {
   if (new Date().getHours() < 5) d.flags.night = 1;
   tapTimes = tapTimes.filter(t => now - t < 10000); tapTimes.push(now); if (tapTimes.length >= 30) d.flags.combo = 1;
   S.hearth = {...S.hearth, [r]: d}; hDirty = true; saveH();
-  paintHearth();
+  paintHearth(); fxBurst();
   if (!reduced()) {
     const rc = el.getBoundingClientRect(), sp = document.createElement('span');
     sp.className = 'spark'; sp.textContent = '+' + gain;
@@ -933,6 +1007,7 @@ function render() {
   $('#topAvas').innerHTML = ui.view === 'us' ? '' : ava('he', 40) + ava('she', 40);
   $('#sync').hidden = !loading;
   document.querySelectorAll('#nav button').forEach(b => { const on = b.dataset.v === ui.view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  fxStart();
 }
 
 /* ---------- формы ---------- */
