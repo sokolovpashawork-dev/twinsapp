@@ -242,6 +242,18 @@ nav.tabs .us .bub svg{width:20px;height:20px;fill:#fff;margin-bottom:-3px}
 .scene .coal{fill:#ff6a1a;opacity:calc(.18 + .82*var(--f,0));animation:coal 2.1s ease-in-out infinite alternate}
 .scene .coal:nth-of-type(2n){animation-duration:1.4s}.scene .coal:nth-of-type(3n){animation-duration:2.8s}
 @keyframes coal{from{fill:#b52a0c}to{fill:#ffb347}}
+.scene .catg{cursor:pointer}
+.scene.purr .catg{animation:purr .07s linear infinite alternate}
+@keyframes purr{from{transform:translate(0,0)}to{transform:translate(.3px,.22px)}}
+.scene .ear{transform-box:fill-box;transform-origin:50% 100%}
+.scene.purr .ear.l{animation:earl .45s ease-in-out 3}.scene.purr .ear.r{animation:earr .45s ease-in-out 3 .15s}
+@keyframes earl{50%{transform:rotate(-12deg)}}@keyframes earr{50%{transform:rotate(12deg)}}
+.scene.purr .tail{animation-duration:1.1s}
+.pheart{position:absolute;width:18px;height:18px;pointer-events:none;animation:ph 1.6s ease-out forwards}
+.pheart svg{width:100%;height:100%;fill:#ff4f7b;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+@keyframes ph{0%{transform:translate(0,0) scale(.5);opacity:0}18%{opacity:1}100%{transform:translate(var(--dx,0),-64px) scale(1.15);opacity:0}}
+.purrtxt{position:absolute;pointer-events:none;font-weight:700;font-size:14px;color:#ffe2b8;text-shadow:0 1px 6px rgba(0,0,0,.5);font-style:italic;animation:pt 1.9s ease-out forwards}
+@keyframes pt{0%{transform:translateY(4px);opacity:0}20%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
 .spark{position:absolute;pointer-events:none;font-family:Unbounded,Onest,sans-serif;font-weight:700;font-size:20px;color:#ffd84a;text-shadow:0 2px 10px rgba(0,0,0,.5);animation:sp .8s ease-out forwards}
 @keyframes sp{to{transform:translateY(-56px) scale(1.2);opacity:0}}
 .hstats{display:grid;gap:12px}
@@ -706,6 +718,41 @@ function sndToggle() {
 document.addEventListener('pointerdown', () => { if (SND.on && !SND.ctx) sndInit(); }, {capture: true});
 const SPK = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>'}</svg>`;
 
+/* ---------- погладить кота ---------- */
+const PET = {last: 0, t: 0, until: 0, hinted: false};
+function purrSound() {
+  if (!SND.on || !sndInit()) return false;
+  const c = SND.ctx; if (c.state !== 'running') c.resume().catch(() => {});
+  const t = c.currentTime + .02, dur = 2.8;
+  const src = c.createBufferSource(); src.buffer = SND.white; src.loop = true;
+  const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 220; bp.Q.value = .7;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+  const am = c.createGain(); am.gain.value = .5;
+  const lfo = c.createOscillator(); lfo.type = 'triangle';
+  lfo.frequency.setValueAtTime(23, t); lfo.frequency.setValueAtTime(23, t + 1.25); lfo.frequency.linearRampToValueAtTime(27, t + 1.45);
+  const depth = c.createGain(); depth.gain.value = .5; lfo.connect(depth); depth.connect(am.gain);
+  const env = c.createGain(); env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(1.1, t + .25); env.gain.setValueAtTime(1.1, t + 1); env.gain.linearRampToValueAtTime(.12, t + 1.25);
+  env.gain.linearRampToValueAtTime(1.7, t + 1.5); env.gain.setValueAtTime(1.7, t + 2.4); env.gain.linearRampToValueAtTime(0, t + dur);
+  src.connect(bp); bp.connect(lp); lp.connect(am); am.connect(env); env.connect(SND.master);
+  src.start(t, Math.random()); src.stop(t + dur + .05); lfo.start(t); lfo.stop(t + dur + .05);
+  return true;
+}
+function petCat(e, el) {
+  const now = Date.now(); if (now - PET.last < 350) return; PET.last = now;
+  el.classList.add('purr'); clearTimeout(PET.t); PET.t = setTimeout(() => el.classList.remove('purr'), 2800);
+  if (now > PET.until) { if (purrSound()) PET.until = now + 2600; else if (!SND.on && !PET.hinted) { PET.hinted = true; toast('Включите звук кнопкой с динамиком — и кот замурлычет'); } }
+  if (!reduced()) {
+    const br = el.getBoundingClientRect(), cg = el.querySelector('.catg'), cr = cg ? cg.getBoundingClientRect() : br;
+    const x0 = cr.left - br.left + cr.width * .22, y0 = cr.top - br.top;
+    [0, 260, 520].forEach((d, i) => setTimeout(() => { const s = document.createElement('span'); s.className = 'pheart'; s.style.left = (x0 + (i - 1) * 12) + 'px'; s.style.top = (y0 - 4) + 'px'; s.style.setProperty('--dx', ((i - 1) * 10 + rr(-6, 6)).toFixed(0) + 'px'); s.innerHTML = `<svg viewBox="0 0 24 24"><path d="${HP}"/></svg>`; el.appendChild(s); setTimeout(() => s.remove(), 1700); }, d));
+    const m = document.createElement('span'); m.className = 'purrtxt'; m.textContent = 'мрр…'; m.style.left = (x0 + 18) + 'px'; m.style.top = (y0 - 8) + 'px'; el.appendChild(m); setTimeout(() => m.remove(), 1900);
+  }
+  const r = role(); if (!r) return;
+  const before = achSet(), d = myH(); d.pets = num(d.pets) + 1;
+  S.hearth = {...S.hearth, [r]: d}; hDirty = true; saveH(); announce(before);
+}
+
 /* ---------- игра «Семейный очаг» ---------- */
 const UPG = [
  {k:'wood', n:'Дрова', d:'+1 тепла за каждое касание', base:15, g:1.55, max:25, c:'#a5683f'},
@@ -734,6 +781,7 @@ const ACH = [
  ['care','Тепло от заботы','Получить 500 тепла за дела, свидания и подарки'],
  ['combo','Огненный вихрь','30 касаний за 10 секунд'],
  ['night','Ночной кочегар','Подкинуть дров с полуночи до пяти утра'],
+ ['pet','Лучший друг кота','Погладить кота 10 раз'],
 ];
 let hDirty = false, hTimer = 0, tapTimes = [];
 const hDoc = w => (S.hearth && S.hearth[w]) || {};
@@ -763,6 +811,7 @@ function achSet() {
   if (UPG.some(u => upLvl(u.k))) s.add('buy'); if (upLvl('cat')) s.add('cat'); if (UPG.every(u => upLvl(u.k))) s.add('all');
   if (li >= 4) s.add('lvl4'); if (li >= 7) s.add('lvl7'); if (careOf('he') + careOf('she') >= 500) s.add('care');
   if (flag('combo')) s.add('combo'); if (flag('night')) s.add('night');
+  if (num(hDoc('he').pets) + num(hDoc('she').pets) >= 10) s.add('pet');
   return s;
 }
 const announce = before => { const got = [...achSet()].filter(a => !before.has(a)).map(a => (ACH.find(x => x[0] === a) || [])[1]).filter(Boolean); if (got.length) setTimeout(() => toast('Достижение: ' + got.join(', ')), 400); };
@@ -821,8 +870,8 @@ const CAT = `<ellipse cx="36" cy="38.6" rx="37" ry="3.6" fill="url(#hshadow)"/>
     <path d="M24 33.5c8 1.6 20 1.8 34 .4" stroke="#ffd9ae" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".55"/>
     <use href="#hcatbody" fill="none" stroke="#f3a85c" stroke-width="1.1" stroke-dasharray=".5 1" opacity=".55"/>
     <path d="M17 28.5C15 19 22.5 9 36 7.6" stroke="#ffd6a0" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".85"/>
-    <path d="M4.6 15.6L3.2 3.4l9 7.2z" fill="#e8913f"/><path d="M6 13.6l-.5-6.8 4.7 4.1z" fill="#f2a2a8"/><path d="M5.3 8.4l1.6 2.6M6.6 7.6l1 2.4" stroke="#fff3e6" stroke-width=".5"/>
-    <path d="M17.4 10.2L25 3l1 12.2z" fill="#e8913f"/><path d="M19.2 10.8l4.4-4.3.6 6.5z" fill="#f2a2a8"/><path d="M23.6 7.4l-1 2.6M24.4 8.4l-1.2 2.2" stroke="#fff3e6" stroke-width=".5"/>
+    <g class="ear l"><path d="M4.6 15.6L3.2 3.4l9 7.2z" fill="#e8913f"/><path d="M6 13.6l-.5-6.8 4.7 4.1z" fill="#f2a2a8"/><path d="M5.3 8.4l1.6 2.6M6.6 7.6l1 2.4" stroke="#fff3e6" stroke-width=".5"/></g>
+    <g class="ear r"><path d="M17.4 10.2L25 3l1 12.2z" fill="#e8913f"/><path d="M19.2 10.8l4.4-4.3.6 6.5z" fill="#f2a2a8"/><path d="M23.6 7.4l-1 2.6M24.4 8.4l-1.2 2.2" stroke="#fff3e6" stroke-width=".5"/></g>
     <use href="#hcathead" fill="url(#hfur)"/><use href="#hcathead" fill="url(#hfurtex)"/>
     <use href="#hcathead" fill="none" stroke="#f3a85c" stroke-width="1" stroke-dasharray=".5 1" opacity=".55"/>
     <path d="M12 12.6q1.1 3 0 5.2M15 11.6q.6 3.6 0 6.2M18 12.6q-1.1 3 0 5.2" stroke="#b25a1c" stroke-width="1.3" stroke-linecap="round" fill="none"/>
@@ -916,7 +965,7 @@ function sceneSvg() {
   ${u('wood') ? WOODPILE() : ''}
   ${u('bellows') ? `<path d="M40 92v-8" stroke="#2a1a12" stroke-width="1.2"/><circle cx="40" cy="83" r="1.8" fill="url(#hbrass)"/><g transform="translate(40 112) rotate(-18)"><path d="M0 -20l0 0" stroke="#000"/><path d="M-1 -32h2v-0" stroke="#2a1a12"/><path d="M0 -22c-14 0-17 10-17 20s6 20 17 24c11-4 17-14 17-24s-3-20-17-20z" fill="url(#hleather)"/><path d="M-12 -6h24M-13 2h26M-11 10h22" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/><path d="M0 -20c-10 0-13 8-13 17s5 16 13 19c8-3 13-10 13-19s-3-17-13-17z" fill="url(#hwood)" opacity=".85"/><ellipse cx="0" cy="-2" rx="5" ry="6" fill="url(#hbrass)" opacity=".9"/><rect x="-3" y="20" width="6" height="15" rx="1" fill="url(#hbrass)"/><rect x="-2.5" y="-36" width="5" height="16" rx="2.5" fill="#5c331b"/></g>` : ''}
   ${u('blanket') ? `<g transform="translate(282 192)"><ellipse cx="33" cy="17" rx="38" ry="4" fill="url(#hshadow)"/><rect width="66" height="16" rx="4" fill="url(#htartan)"/><rect width="66" height="16" rx="4" fill="url(#hfold)"/><path d="M2 7.5h62" stroke="rgba(0,0,0,.25)" stroke-width="1"/><path d="M66 3v11" stroke="#f1d9b5" stroke-width="2" stroke-dasharray="1 1.2"/></g>` : ''}
-  ${u('cat') ? `<g transform="translate(279 ${156 + onBlanket})">${CAT}</g>` : ''}
+  ${u('cat') ? `<g transform="translate(279 ${156 + onBlanket})"><g class="catg">${CAT}</g></g>` : ''}
   </svg>`;
 }
 function hearthStats() {
@@ -1378,7 +1427,7 @@ const A = {
   photoDel: b => { closeSheet(); const col = b.dataset.col, id = b.dataset.id; const it = (col === 'recipes' ? recipeAll() : filmAll()).find(x => x.id === id); const p = it && it.photo; setPhoto(col, id, null); if (p && p.id && assetsNS) assetsNS.delete(p.id).catch(() => {}); toast('Фото убрано'); },
   del: b => { const k = b.dataset.col + b.dataset.id; if (armed !== k) return arm(k); armed = null; del(b.dataset.col, b.dataset.id); },
   close: closeSheet,
-  tapHearth: (b, e) => tapHearth(e, b),
+  tapHearth: (b, e) => e && e.target && e.target.closest && e.target.closest('.catg') ? petCat(e, b) : tapHearth(e, b),
   snd: sndToggle,
   buyUp,
 };
