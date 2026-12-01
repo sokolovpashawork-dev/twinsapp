@@ -205,6 +205,44 @@ nav.tabs .us .bub svg{width:20px;height:20px;fill:#fff;margin-bottom:-3px}
 .ccard .pad{padding:10px 14px 14px}
 .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .fgrid .acts .btn{flex:1 1 auto}
+/* очаг */
+.hearth-card{display:grid;gap:14px;padding:16px}
+.scene{position:relative;display:block;width:100%;padding:0;border:0;border-radius:24px;overflow:hidden;background:#2e1019;aspect-ratio:3/2;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.scene svg{display:block;width:100%;height:100%}
+.scene .glow{opacity:calc(.12 + .8*var(--f,0));transition:opacity .4s}
+.scene #flame{transform-box:fill-box;transform-origin:50% 100%;transform:scale(calc(.28 + .72*var(--f,0)));transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
+.scene.poke #flame{transform:scale(calc(.36 + .78*var(--f,0)))}
+.scene .fl{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.1s ease-in-out infinite alternate}
+.scene .fl.b{animation-duration:.8s}.scene .fl.c{animation-duration:.55s}
+.scene .smoke{opacity:0;transition:opacity .4s}.scene.out .smoke{opacity:1}.scene.out #flame{opacity:0}
+.scene .bulb{animation:blink 1.6s ease-in-out infinite alternate}
+.scene .tapme{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(20,5,12,.5);color:#fff;font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@keyframes flick{from{transform:scaleY(.93) skewX(-2deg)}to{transform:scaleY(1.06) skewX(2deg)}}
+@keyframes blink{from{opacity:.55}to{opacity:1}}
+.spark{position:absolute;pointer-events:none;font-family:Unbounded,Onest,sans-serif;font-weight:700;font-size:20px;color:#ffd84a;text-shadow:0 2px 10px rgba(0,0,0,.5);animation:sp .8s ease-out forwards}
+@keyframes sp{to{transform:translateY(-56px) scale(1.2);opacity:0}}
+.hstats{display:grid;gap:12px}
+.hs{display:grid;gap:5px}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+.hrow b{font-family:Unbounded;font-size:18px}
+.hbar{height:10px;border-radius:99px;background:var(--track);overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff86a6,#ff3d6e);transition:width .3s}
+.hbar.fire i{background:linear-gradient(90deg,#ff6a1a,#ffc83f)}
+.hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hgrid>div{background:var(--field);border-radius:18px;padding:10px 12px;display:grid;gap:2px}
+.hgrid span{font-size:12.5px;color:var(--mute);line-height:1.3}
+.hgrid b{font-family:Unbounded;font-size:20px;letter-spacing:-.02em}
+.upg{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.upg:last-child{border-bottom:0}
+.uico{width:40px;height:40px;border-radius:14px;flex:none}
+.achs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ach{display:flex;gap:10px;align-items:flex-start;background:var(--field);border-radius:18px;padding:12px;opacity:.55}
+.ach.on{opacity:1;background:light-dark(#fff4d6,#3a2e12)}
+.ach .t{font-size:14px;line-height:1.25}
+.ach .small{font-size:12.5px;line-height:1.3}
+.medal{width:34px;height:34px;flex:none;border-radius:50%;background:var(--track);display:grid;place-items:center}
+.medal svg{width:18px;height:18px;fill:var(--mute)}
+.ach.on .medal{background:#ffc83f}.ach.on .medal svg{fill:#7a4a00}
 @media (prefers-reduced-motion:no-preference){.hero svg.float g{animation:rise 9s linear infinite}}
 @keyframes rise{from{transform:translateY(30px)}to{transform:translateY(-30px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -245,11 +283,11 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const HEART = '<path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.4 5 7 5c2 0 3.3 1 5 3 1.7-2 3-3 5-3 3.6 0 5.8 3.6 4.5 6.8C19.5 16.4 12 21 12 21z"/>';
 const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
 const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const COLS = ['dates','wishes','reminders','todos','teasers','ideas','gifts','recipes','films'];
+const COLS = ['dates','wishes','reminders','todos','teasers','ideas','gifts','recipes','films','hearth'];
 const LS = 'dvoe-v1';
 let S = {couple:{}, secret:null}; COLS.forEach(c => S[c] = {});
 let mode = 'local', db = null, uid = null, localRole = null, loading = false, armed = null, armT = 0;
-const ui = {view:'us', dseg:'roll', wseg:'partner', hseg:'rem', tseg:'all', rseg:'all', cseg:'rand', ccat:'any', fseg:'rand', fgen:'any', where:'any', budget:'any', rolled:null, rolledR:null, rolledF:null, spinning:false};
+const ui = {view:'us', gseg:'fire', dseg:'roll', wseg:'partner', hseg:'rem', tseg:'all', rseg:'all', cseg:'rand', ccat:'any', fseg:'rand', fgen:'any', where:'any', budget:'any', rolled:null, rolledR:null, rolledF:null, spinning:false};
 
 /* ---------- контент ---------- */
 const IDEAS = [
@@ -522,6 +560,154 @@ const myTeaser = () => { const r = role(); return r ? arr('teasers').find(t => t
 const rateField = (cur, label = 'Оценка') => `<div class="f"><label>${label}</label><div class="rate">${[5,4,3,2,1].map(n => `<input type="radio" name="rating" id="r${n}" value="${n}" ${+cur === n ? 'checked' : ''}><label for="r${n}" aria-label="${n}">♥</label>`).join('')}</div></div>`;
 const ticket = (k, title, sub) => `<div class="ticket ${ui.spinning ? 'spin' : ''}"><div class="k">${k}</div><div class="idea" id="ideaT">${title}</div><div>${sub}</div></div>`;
 
+/* ---------- игра «Семейный очаг» ---------- */
+const UPG = [
+ {k:'wood', n:'Дрова', d:'+1 тепла за каждое касание', base:15, g:1.55, max:25, c:'#a5683f'},
+ {k:'bellows', n:'Мехи', d:'Каждое касание разжигает огонь сильнее', base:40, g:1.7, max:10, c:'#9a5b34'},
+ {k:'blanket', n:'Плед', d:'Огонь гаснет на 15% медленнее', base:60, g:1.8, max:10, c:'#e3264f'},
+ {k:'cat', n:'Кот у камина', d:'+1 тепла в минуту, пока горит огонь', base:120, g:1.65, max:15, c:'#f2a65a'},
+ {k:'kettle', n:'Чайник', d:'Первое касание за день даёт +50 тепла', base:150, g:2.2, max:5, c:'#4fb3a0'},
+ {k:'garland', n:'Гирлянда', d:'+10% ко всему теплу', base:200, g:1.9, max:10, c:'#ffc83f'},
+];
+const LVL = [[0,'Искорка'],[150,'Огонёк'],[500,'Костерок'],[1200,'Печурка'],[2500,'Камин'],[5000,'Тёплый камин'],[10000,'Очаг'],[20000,'Домашний очаг'],[40000,'Сердце дома'],[80000,'Вечный огонь']];
+const ACH = [
+ ['first','Первая искра','Подкинуть первое полено'],
+ ['t100','Сотня поленьев','100 касаний вдвоём'],
+ ['t1000','Кочегары','1 000 касаний вдвоём'],
+ ['t10000','Вечный двигатель','10 000 касаний вдвоём'],
+ ['hot','Жаркий огонь','Разжечь огонь до 100%'],
+ ['together','Вместе у огня','Оба подкинули дров в один день'],
+ ['s3','Три вечера подряд','Поддерживать огонь 3 дня подряд'],
+ ['s7','Неделя тепла','Поддерживать огонь 7 дней подряд'],
+ ['s30','Месяц у камина','Поддерживать огонь 30 дней подряд'],
+ ['buy','Первая покупка','Купить любое улучшение'],
+ ['cat','Мурлыка','Завести кота у камина'],
+ ['all','Уютный дом','Купить все виды улучшений'],
+ ['lvl4','Настоящий камин','Дорасти до уровня «Камин»'],
+ ['lvl7','Домашний очаг','Дорасти до уровня «Домашний очаг»'],
+ ['care','Тепло от заботы','Получить 500 тепла за дела, свидания и подарки'],
+ ['combo','Огненный вихрь','30 касаний за 10 секунд'],
+ ['night','Ночной кочегар','Подкинуть дров с полуночи до пяти утра'],
+];
+let hDirty = false, hTimer = 0, tapTimes = [];
+const hDoc = w => (S.hearth && S.hearth[w]) || {};
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
+const upLvl = k => num((hDoc('he').up || {})[k]) + num((hDoc('she').up || {})[k]);
+const hMult = () => 1 + .1 * upLvl('garland');
+const perTap = () => Math.max(1, Math.round((1 + upLvl('wood')) * hMult()));
+const fireTap = () => 2 + .6 * upLvl('bellows');
+const decayPerH = () => 100 / (48 * (1 + .15 * upLvl('blanket')));
+const fireNow = () => { const now = Date.now(); let f = 0; for (const w of ['he', 'she']) { const d = hDoc(w); if (d.fireAt) f = Math.max(f, num(d.fire) - (now - num(d.fireAt)) / 3.6e6 * decayPerH()); } return Math.max(0, Math.min(100, f)); };
+const passive = w => { const d = hDoc(w), lvl = upLvl('cat'); if (!lvl || !d.collectAt || fireNow() <= 0) return 0; return Math.floor(Math.max(0, Math.min(480, (Date.now() - num(d.collectAt)) / 6e4)) * lvl * hMult()); };
+const careOf = w => arr('todos').filter(t => t.done && t.doneBy === w).length * 20 + arr('dates').filter(d => d.status === 'done' && d.by === w).length * 100 + arr('gifts').filter(g => g.from === w).length * 200 + arr('wishes').filter(x => x.fulfilled && x.reservedBy === w).length * 50 + recipeAll().filter(x => x.status === 'done' && x.by === w).length * 40 + filmAll().filter(f => f.status === 'seen' && f.by === w).length * 30;
+const wallet = w => Math.floor(num(hDoc(w).earned) + passive(w) + careOf(w) - num(hDoc(w).spent));
+const lifetime = () => ['he', 'she'].reduce((a, w) => a + num(hDoc(w).earned) + careOf(w), 0);
+const lvlIdx = x => { let i = 0; LVL.forEach((l, j) => { if (x >= l[0]) i = j; }); return i; };
+const daysOf = w => Array.isArray(hDoc(w).days) ? hDoc(w).days.filter(s => typeof s === 'string') : [];
+const prevDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+const streak = () => { const set = new Set([...daysOf('he'), ...daysOf('she')]); let d = today(); if (!set.has(isoDay(d))) d = prevDay(d); let n = 0; while (set.has(isoDay(d))) { n++; d = prevDay(d); } return n; };
+const upCost = k => { const u = UPG.find(x => x.k === k); return Math.round(u.base * Math.pow(u.g, upLvl(k))); };
+function achSet() {
+  const taps = num(hDoc('he').taps) + num(hDoc('she').taps), st = streak(), li = lvlIdx(lifetime());
+  const flag = f => ['he', 'she'].some(w => hDoc(w).flags && hDoc(w).flags[f]);
+  const he = new Set(daysOf('he')), s = new Set();
+  if (taps >= 1) s.add('first'); if (taps >= 100) s.add('t100'); if (taps >= 1000) s.add('t1000'); if (taps >= 10000) s.add('t10000');
+  if (flag('hot')) s.add('hot'); if (daysOf('she').some(x => he.has(x))) s.add('together');
+  if (st >= 3) s.add('s3'); if (st >= 7) s.add('s7'); if (st >= 30) s.add('s30');
+  if (UPG.some(u => upLvl(u.k))) s.add('buy'); if (upLvl('cat')) s.add('cat'); if (UPG.every(u => upLvl(u.k))) s.add('all');
+  if (li >= 4) s.add('lvl4'); if (li >= 7) s.add('lvl7'); if (careOf('he') + careOf('she') >= 500) s.add('care');
+  if (flag('combo')) s.add('combo'); if (flag('night')) s.add('night');
+  return s;
+}
+const announce = before => { const got = [...achSet()].filter(a => !before.has(a)).map(a => (ACH.find(x => x[0] === a) || [])[1]).filter(Boolean); if (got.length) setTimeout(() => toast('Достижение: ' + got.join(', ')), 400); };
+const myH = () => { const d = S.hearth[role()] || {}; return {...d, taps: num(d.taps), earned: num(d.earned), spent: num(d.spent), up: {...(d.up || {})}, days: daysOf(role()), flags: {...(d.flags || {})}}; };
+function saveH(now) {
+  clearTimeout(hTimer);
+  const go = () => { hDirty = false; const r = role(), d = S.hearth[r]; if (!r || !d) return; if (mode === 'db') serial('hearth/' + r, () => db.collection('hearth').doc(r).set(d)); else saveLocal(); };
+  if (now) go(); else hTimer = setTimeout(go, 1200);
+}
+const leftTxt = f => { const h = f / decayPerH(); return h >= 24 ? `через ${Math.floor(h / 24)} д ${Math.round(h % 24)} ч` : h >= 1 ? `через ${Math.floor(h)} ч ${Math.round((h % 1) * 60)} мин` : `через ${Math.max(1, Math.round(h * 60))} мин`; };
+const FLAME = 'M180 196c-30 0-42-22-34-46 4-12 12-20 14-34 8 10 10 18 10 26 4-20 12-36 26-48 0 16 8 26 14 38 4 10 6 18 4 26 4-4 8-10 8-18 10 14 12 32 4 46-8 10-22 10-46 10z';
+function sceneSvg() {
+  const L = lvlIdx(lifetime()), u = k => upLvl(k) > 0, onBlanket = u('blanket') ? 0 : 12;
+  const sock = (x, c) => `<g transform="translate(${x} 76)"><path d="M0 0h14v22c0 6 4 8 10 8v8H6c-4 0-6-2-6-6z" fill="${c}"/><rect x="-1" y="0" width="16" height="6" rx="2" fill="#fff"/></g>`;
+  return `<svg viewBox="0 0 360 240" aria-hidden="true"><defs><linearGradient id="hw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c2537"/><stop offset="1" stop-color="#2e1019"/></linearGradient><radialGradient id="hg" cx=".5" cy=".78" r=".62"><stop offset="0" stop-color="#ffb347" stop-opacity=".95"/><stop offset="1" stop-color="#ff6a3d" stop-opacity="0"/></radialGradient></defs>
+  <rect width="360" height="240" fill="url(#hw)"/><rect y="206" width="360" height="34" fill="#250d14"/><path d="M0 206h360M60 206v34M150 206v34M250 206v34" stroke="#3a1621" stroke-width="2"/>
+  <ellipse class="glow" cx="180" cy="172" rx="175" ry="125" fill="url(#hg)"/>
+  <rect x="94" y="72" width="172" height="136" rx="12" fill="#ead9c6"/><path d="M94 110h28M238 110h28M94 150h28M238 150h28M108 72v38M252 72v38M108 150v58M252 150v58" stroke="#d3bca4" stroke-width="2"/>
+  <path d="M122 208V138a58 50 0 0 1 116 0v70z" fill="#1a090e"/>
+  <rect x="78" y="60" width="204" height="16" rx="6" fill="#b9774a"/><rect x="78" y="60" width="204" height="5" rx="2.5" fill="#d0905f"/>
+  <rect x="232" y="30" width="34" height="30" rx="4" fill="#f3e3d1"/><rect x="236" y="34" width="26" height="22" rx="2" fill="#ffd0dc"/><path transform="translate(240.5 36.5) scale(.72)" d="${HP}" fill="#ff3d6e"/>
+  ${L >= 3 ? sock(100, '#ff8a5c') + sock(246, '#ff4f8b') : ''}
+  ${u('garland') ? `<path d="M80 75q25 16 50 0q25 16 50 0q25 16 50 0q25 16 50 0" stroke="#2f5d3a" stroke-width="3" fill="none"/>${[[105,'#ffd84a'],[155,'#ff4f7b'],[205,'#7cd3ff'],[255,'#9be3c1']].map(([x, c]) => `<circle class="bulb" cx="${x}" cy="84" r="5" fill="${c}"/>`).join('')}` : ''}
+  ${u('kettle') ? '<g transform="translate(98 30)"><path d="M4 30c-2-14 4-24 16-24s18 10 16 24z" fill="#4fb3a0"/><rect x="12" y="2" width="16" height="5" rx="2" fill="#3a8a7b"/><path d="M36 16l10-7" stroke="#4fb3a0" stroke-width="5" stroke-linecap="round"/></g>' : ''}
+  <g><rect x="138" y="186" width="84" height="14" rx="7" fill="#6b3a24" transform="rotate(-7 180 193)"/><rect x="138" y="186" width="84" height="14" rx="7" fill="#8a5233" transform="rotate(7 180 193)"/></g>
+  <g id="flame"><g class="fl a"><path d="${FLAME}" fill="#ff6a1a"/></g><g class="fl b"><path d="${FLAME}" fill="#ffae19" transform="translate(180 196) scale(.7) translate(-180 -196)"/></g><g class="fl c"><path d="${FLAME}" fill="#ffe98a" transform="translate(180 196) scale(.4) translate(-180 -196)"/></g></g>
+  <g class="smoke"><path d="M170 178c-8-10 8-16 0-28M190 172c-8-10 8-16 0-28" stroke="#8a7a80" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/></g>
+  ${u('wood') ? [[30,198],[54,198],[78,198],[42,177],[66,177],[54,156]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#a5683f"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="#7a4a2e" stroke-width="2"/>`).join('') : ''}
+  ${u('bellows') ? '<g transform="translate(40 108) rotate(-18)"><rect x="-3" y="-34" width="6" height="14" rx="3" fill="#7a4a2e"/><ellipse rx="15" ry="21" fill="#9a5b34"/><ellipse rx="9" ry="14" fill="#c98d5f"/><rect x="-3" y="19" width="6" height="16" fill="#6c6c6c"/></g>' : ''}
+  ${u('blanket') ? '<g transform="translate(282 194)"><rect width="66" height="14" rx="4" fill="#e3264f"/><rect y="5" width="66" height="4" fill="#ffd0dc"/><rect x="18" width="4" height="14" fill="#ffd0dc"/><rect x="44" width="4" height="14" fill="#ffd0dc"/></g>' : ''}
+  ${u('cat') ? `<g transform="translate(0 ${onBlanket})"><path d="M340 186c14 0 14-16 4-18" stroke="#e08f3f" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="318" cy="184" rx="26" ry="12" fill="#f2a65a"/><circle cx="298" cy="176" r="11" fill="#f2a65a"/><path d="M290 170l2-11 7 7zM300 166l6-9 3 10z" fill="#f2a65a"/><path d="M293 177q3 2 6 0M302 177q3 2 6 0" stroke="#5a2f17" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M312 178q4 3 8 0" stroke="#e08f3f" stroke-width="2" fill="none"/></g>` : ''}
+  </svg>`;
+}
+function hearthStats() {
+  const r = role(), f = fireNow(), lt = lifetime(), li = lvlIdx(lt), nx = LVL[li + 1], d0 = isoDay(new Date());
+  const who = ['he', 'she'].filter(w => daysOf(w).includes(d0)).map(nameOf);
+  const prog = nx ? (lt - LVL[li][0]) / (nx[0] - LVL[li][0]) * 100 : 100;
+  return `<div class="hs"><div class="hrow"><span>Огонь</span><b>${Math.round(f)}%</b></div><div class="hbar fire"><i style="width:${f.toFixed(1)}%"></i></div><div class="small mute">${f > 0 ? 'Погаснет ' + leftTxt(f) : 'Огонь погас — подкиньте дров'}</div></div>
+    <div class="hgrid"><div><span>Тепло${r ? ' · ' + esc(nameOf(r)) : ''}</span><b>${r ? wallet(r).toLocaleString('ru-RU') : '—'}</b></div><div><span>За касание</span><b>+${perTap()}</b></div><div><span>Дней подряд</span><b>${streak()}</b></div></div>
+    <div class="hs"><div class="hrow"><span>${esc(LVL[li][1])}</span><span class="small mute">${nx ? `до «${esc(nx[1])}» ещё ${(nx[0] - lt).toLocaleString('ru-RU')}` : 'максимальный уровень'}</span></div><div class="hbar"><i style="width:${prog.toFixed(1)}%"></i></div></div>
+    <div class="small mute">${who.length ? 'Сегодня у огня: ' + who.map(esc).join(' и ') : 'Сегодня ещё никто не подкидывал дров'}${upLvl('cat') ? '. Кот греет: +' + Math.round(upLvl('cat') * hMult()) + ' в минуту' : ''}</div>`;
+}
+function hearthCard() {
+  const r = role(), f = fireNow(), ach = achSet(), w = r ? wallet(r) : 0;
+  let body = '';
+  if (ui.gseg === 'fire') body = `<button class="scene ${f <= 0 ? 'out' : ''}" id="hearth" style="--f:${(f / 100).toFixed(3)}" data-act="tapHearth" aria-label="Подкинуть дров в очаг">${sceneSvg()}<span class="tapme">${f <= 0 ? 'Коснитесь, чтобы разжечь огонь' : 'Касайтесь, чтобы подкинуть дров'}</span></button><div id="hStats" class="hstats">${hearthStats()}</div>`;
+  else if (ui.gseg === 'shop') body = `<div class="row between"><span class="small mute">Улучшения общие для вас двоих</span><span class="pill">Тепло: ${r ? w.toLocaleString('ru-RU') : '—'}</span></div><div class="list">${UPG.map(u => { const l = upLvl(u.k), max = l >= u.max, c = max ? 0 : upCost(u.k);
+      return `<div class="upg"><span class="uico" style="background:${u.c}"></span><div class="body"><div class="t">${u.n} <span class="small mute">${l}/${u.max}</span></div><div class="small mute">${u.d}</div></div><button class="btn sm ${!max && r && w >= c ? '' : 'ghost'}" data-act="buyUp" data-k="${u.k}" ${max || !r ? 'disabled' : ''}>${max ? 'Максимум' : c.toLocaleString('ru-RU')}</button></div>`; }).join('')}</div>
+    <p class="small mute" style="margin:0">Тепло приходит и от заботы в приложении: дело +20, свидание +100, подарок +200, сбывшаяся хотелка +50, блюдо +40, фильм +30.${r ? ' Ваше тепло от заботы: ' + careOf(r).toLocaleString('ru-RU') + '.' : ''}</p>`;
+  else body = `<div class="achs">${ACH.map(([id, n, d]) => `<div class="ach ${ach.has(id) ? 'on' : ''}"><span class="medal"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 16.9 6.1 20.2l1.3-6.6L2.5 9l6.6-.8z"/></svg></span><div><div class="t">${n}</div><div class="small mute">${d}</div></div></div>`).join('')}</div>`;
+  return `<section class="card hearth-card"><div class="row between"><h3 style="margin:0">Семейный очаг</h3><span class="pill">${esc(LVL[lvlIdx(lifetime())][1])}</span></div>
+    ${seg('gseg', [['fire', 'Очаг'], ['shop', 'Прокачка'], ['ach', `Награды ${ach.size}/${ACH.length}`]])}${body}</section>`;
+}
+function paintHearth() {
+  const el = $('#hearth'), st = $('#hStats'); if (!el || !st) return;
+  const f = fireNow(); el.style.setProperty('--f', (f / 100).toFixed(3)); el.classList.toggle('out', f <= 0);
+  const tm = el.querySelector('.tapme'); if (tm) tm.textContent = f <= 0 ? 'Коснитесь, чтобы разжечь огонь' : 'Касайтесь, чтобы подкинуть дров';
+  st.innerHTML = hearthStats();
+}
+function tapHearth(e, el) {
+  const r = role(); if (!r) { toast('Сначала выберите выше, кто вы'); return; }
+  const before = achSet(), now = Date.now(), d = myH(), day = isoDay(new Date());
+  d.earned += passive(r); d.collectAt = now;
+  let gain = perTap();
+  if (!d.days.includes(day)) { d.days = [...d.days, day].slice(-90); const k = upLvl('kettle'); if (k) gain += Math.round(50 * k * hMult()); }
+  d.taps += 1; d.earned += gain;
+  const f = Math.min(100, fireNow() + fireTap()); d.fire = f; d.fireAt = now;
+  if (f >= 100) d.flags.hot = 1;
+  if (new Date().getHours() < 5) d.flags.night = 1;
+  tapTimes = tapTimes.filter(t => now - t < 10000); tapTimes.push(now); if (tapTimes.length >= 30) d.flags.combo = 1;
+  S.hearth = {...S.hearth, [r]: d}; hDirty = true; saveH();
+  paintHearth();
+  if (!reduced()) {
+    const rc = el.getBoundingClientRect(), sp = document.createElement('span');
+    sp.className = 'spark'; sp.textContent = '+' + gain;
+    sp.style.left = ((e && e.detail ? e.clientX - rc.left : rc.width / 2) - 14) + 'px'; sp.style.top = ((e && e.detail ? e.clientY - rc.top : rc.height / 2) - 20) + 'px';
+    el.appendChild(sp); setTimeout(() => sp.remove(), 800);
+    el.classList.add('poke'); clearTimeout(el._pk); el._pk = setTimeout(() => el.classList.remove('poke'), 140);
+  }
+  announce(before);
+}
+function buyUp(b) {
+  const r = role(); if (!r) return toast('Сначала выберите выше, кто вы');
+  const u = UPG.find(x => x.k === b.dataset.k); if (!u || upLvl(u.k) >= u.max) return;
+  const c = upCost(u.k), w = wallet(r);
+  if (w < c) return toast('Не хватает тепла: нужно ещё ' + (c - w).toLocaleString('ru-RU'));
+  const before = achSet(), d = myH();
+  d.earned += passive(r); d.collectAt = Date.now(); d.spent += c; d.up[u.k] = num(d.up[u.k]) + 1;
+  S.hearth = {...S.hearth, [r]: d}; saveH(true); render(); toast(u.n + ' — уровень ' + upLvl(u.k)); announce(before);
+}
+
 /* ---------- Мы ---------- */
 function viewUs() {
   const c = S.couple, r = role();
@@ -560,6 +746,7 @@ function viewUs() {
     ${!r ? `<div class="role"><button data-act="role" data-v="he">Я — ${esc(nameOf('he'))}</button><button data-act="role" data-v="she">Я — ${esc(nameOf('she'))}</button></div><p class="small" style="text-align:center;margin:8px 0 0;opacity:.9">Выберите, кто вы, — так приложение поймёт, чьи хотелки, сюрпризы и напоминания</p>` : ''}
   </section>
   <div class="wrap">
+    ${hearthCard()}
     ${tz ? `<div class="banner"><b>Тебе готовят сюрприз</b>${tz.due && parseD(tz.due) ? esc(rel(parseD(tz.due))) + '. ' : ''}${tz.hint ? 'Намёк: «' + esc(tz.hint) + '»' : 'Больше ни слова!'}</div>` : ''}
     <div class="stats">
       ${stat('Свидания', done.length, `было · ещё ${planned.length} в планах`, 'dates', 't-rose wide')}
@@ -857,6 +1044,7 @@ function checkRing() {
   for (let i = snoozed.length - 1; i >= 0; i--) if (snoozed[i].at <= now) { const s = snoozed.splice(i, 1)[0]; if (S.reminders[s.id]) ring(s.id, normRem(S.reminders[s.id])); }
   lastCheck = now;
   if (ui.view === 'home' && ui.hseg === 'rem' && $('#sheet').hidden) render();
+  if (ui.view === 'us') paintHearth();
 }
 setInterval(checkRing, 15000);
 
@@ -920,13 +1108,15 @@ const A = {
   photoDel: b => { closeSheet(); const col = b.dataset.col, id = b.dataset.id; const it = (col === 'recipes' ? recipeAll() : filmAll()).find(x => x.id === id); const p = it && it.photo; setPhoto(col, id, null); if (p && p.id && assetsNS) assetsNS.delete(p.id).catch(() => {}); toast('Фото убрано'); },
   del: b => { const k = b.dataset.col + b.dataset.id; if (armed !== k) return arm(k); armed = null; del(b.dataset.col, b.dataset.id); },
   close: closeSheet,
+  tapHearth: (b, e) => tapHearth(e, b),
+  buyUp,
 };
 function arm(k) { armed = k; render(); clearTimeout(armT); armT = setTimeout(() => { armed = null; render(); }, 3000); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const fn = A[b.dataset.act]; if (!fn) return;
   if (b.dataset.act === 'profile' && !$('#sheet').hidden) closeSheet();
-  e.preventDefault(); fn(b);
+  e.preventDefault(); fn(b, e);
 });
 
 /* ---------- маршруты ---------- */
@@ -947,7 +1137,7 @@ loadLocal(); route();
   const timer = setTimeout(() => { if (loading) { loading = false; render(); toast('Данные пока не загрузились — проверьте интернет'); } }, 10000);
   const ready = () => { if (loading) { loading = false; clearTimeout(timer); render(); } };
   db.doc('couple/main').onSnapshot(s => { S.couple = s.exists ? {...s.data()} : {}; if (!s.metadata.fromCache) ready(); render(); }, () => ready());
-  COLS.forEach(c => db.collection(c).onSnapshot(s => { S[c] = Object.fromEntries(s.docs.map(x => [x.id, {...x.data()}])); if (!$('#sheet').hidden && c === 'reminders') return; render(); }, () => {}));
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { const keep = c === 'hearth' && hDirty && role() ? S.hearth[role()] : null; S[c] = Object.fromEntries(s.docs.map(x => [x.id, {...x.data()}])); if (keep) S.hearth = {...S.hearth, [role()]: keep}; if (c === 'hearth' && ui.view === 'us' && ui.gseg === 'fire' && $('#hearth')) paintHearth(); else render(); }, () => {}));
   if (uid) db.doc('data/users/' + uid + '/secret').onSnapshot(s => { S.secret = s.exists ? {...s.data()} : null; render(); }, () => {});
 })();
 }
