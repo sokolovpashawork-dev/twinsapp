@@ -235,6 +235,8 @@ nav.tabs .us .bub svg{width:20px;height:20px;fill:#fff;margin-bottom:-3px}
 .scene .cglow{animation:cgl .5s ease-in-out infinite alternate}.scene .cglow.b{animation-duration:.7s}
 @keyframes cfl{from{transform:scale(.9,.88) skewX(-4deg)}to{transform:scale(1.05,1.08) skewX(4deg)}}
 @keyframes cgl{from{opacity:.7}to{opacity:1}}
+.sndbtn{width:40px;height:40px;border-radius:50%;border:0;background:var(--field);color:var(--mute);display:grid;place-items:center;padding:0}
+.sndbtn[aria-pressed=true]{background:var(--blush);color:var(--rose)}
 .spark{position:absolute;pointer-events:none;font-family:Unbounded,Onest,sans-serif;font-weight:700;font-size:20px;color:#ffd84a;text-shadow:0 2px 10px rgba(0,0,0,.5);animation:sp .8s ease-out forwards}
 @keyframes sp{to{transform:translateY(-56px) scale(1.2);opacity:0}}
 .hstats{display:grid;gap:12px}
@@ -638,6 +640,67 @@ function fxLoop() {
   g.restore(); g.globalAlpha = 1;
 }
 
+/* ---------- звук камина (синтез Web Audio) ---------- */
+const SND = {ctx: null, on: false, master: null, bed: null, hiss: null, white: null, active: false};
+try { SND.on = localStorage.getItem(LS + '-snd') === '1'; } catch (e) {}
+function sndInit() {
+  if (SND.ctx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+  try {
+    const ctx = new AC(), sr = ctx.sampleRate;
+    const mk = brown => { const b = ctx.createBuffer(1, sr * 2, sr), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + .02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; } return b; };
+    const brown = mk(true); SND.white = mk(false);
+    SND.master = ctx.createGain(); SND.master.gain.value = .9; SND.master.connect(ctx.destination);
+    const s1 = ctx.createBufferSource(); s1.buffer = brown; s1.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    SND.bed = ctx.createGain(); SND.bed.gain.value = 0; s1.connect(lp); lp.connect(SND.bed); SND.bed.connect(SND.master); s1.start();
+    const s2 = ctx.createBufferSource(); s2.buffer = SND.white; s2.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = .6;
+    SND.hiss = ctx.createGain(); SND.hiss.gain.value = 0; s2.connect(bp); bp.connect(SND.hiss); SND.hiss.connect(SND.master); s2.start();
+    SND.ctx = ctx;
+  } catch (e) { return false; }
+  setInterval(sndTick, 60);
+  return true;
+}
+function crackle(vol, big) {
+  const c = SND.ctx, t = c.currentTime + Math.random() * .03, dur = big ? rr(.05, .09) : rr(.004, .025);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = SND.white; f.type = big ? 'bandpass' : 'highpass'; f.frequency.value = big ? rr(600, 1200) : rr(1500, 4500); f.Q.value = big ? 1.2 : .7;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .001); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(SND.master); s.start(t, Math.random() * 1.8, dur + .02);
+}
+function whoosh() {
+  const c = SND.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = SND.white; f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(1400, t + .28);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.18, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + .4);
+  s.connect(f); f.connect(g); g.connect(SND.master); s.start(t, Math.random(), .45);
+}
+function sndTick() {
+  const c = SND.ctx; if (!c) return;
+  const el = $('#hearth'); let vis = false;
+  if (el && SND.on && !document.hidden && ui.view === 'us' && ui.gseg === 'fire') { const r = el.getBoundingClientRect(); vis = r.bottom > 0 && r.top < innerHeight; }
+  if (!vis) {
+    if (SND.active) { SND.active = false; SND.bed.gain.setTargetAtTime(0, c.currentTime, .15); SND.hiss.gain.setTargetAtTime(0, c.currentTime, .15); setTimeout(() => { if (!SND.active && c.state === 'running') c.suspend().catch(() => {}); }, 900); }
+    return;
+  }
+  if (!SND.active) { SND.active = true; if (c.state !== 'running') c.resume().catch(() => {}); }
+  const f = fireNow() / 100, now = c.currentTime, wob = .85 + .15 * Math.sin(now * 1.7) * Math.sin(now * .53);
+  SND.bed.gain.setTargetAtTime((f > 0 ? .06 + .3 * f : .015) * wob, now, .25);
+  SND.hiss.gain.setTargetAtTime(f > 0 ? .006 + .02 * f : 0, now, .3);
+  if (Math.random() < (f > 0 ? .06 + .3 * f : .015)) { const n = Math.random() < .3 ? 2 + Math.floor(Math.random() * 3) : 1; for (let i = 0; i < n; i++) crackle(rr(.05, .22) * (.5 + .5 * f)); }
+  if (f > .2 && Math.random() < .012) crackle(rr(.15, .3), true);
+}
+function sndTap() { if (!SND.on || !sndInit()) return; const c = SND.ctx; if (c.state !== 'running') c.resume().catch(() => {}); whoosh(); for (let i = 0; i < 4; i++) crackle(rr(.1, .28)); if (Math.random() < .5) crackle(.25, true); }
+function sndToggle() {
+  SND.on = !SND.on;
+  if (SND.on && !sndInit()) { SND.on = false; toast('Этот браузер не умеет воспроизводить звук'); }
+  else if (SND.on) SND.ctx.resume().catch(() => {});
+  try { localStorage.setItem(LS + '-snd', SND.on ? '1' : '0'); } catch (e) {}
+  render(); toast(SND.on ? 'Звук камина включён' : 'Звук камина выключен');
+}
+document.addEventListener('pointerdown', () => { if (SND.on && !SND.ctx) sndInit(); }, {capture: true});
+const SPK = on => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>'}</svg>`;
+
 /* ---------- игра «Семейный очаг» ---------- */
 const UPG = [
  {k:'wood', n:'Дрова', d:'+1 тепла за каждое касание', base:15, g:1.55, max:25, c:'#a5683f'},
@@ -792,7 +855,7 @@ function hearthCard() {
       return `<div class="upg"><span class="uico" style="background:${u.c}"></span><div class="body"><div class="t">${u.n} <span class="small mute">${l}/${u.max}</span></div><div class="small mute">${u.d}</div></div><button class="btn sm ${!max && r && w >= c ? '' : 'ghost'}" data-act="buyUp" data-k="${u.k}" ${max || !r ? 'disabled' : ''}>${max ? 'Максимум' : c.toLocaleString('ru-RU')}</button></div>`; }).join('')}</div>
     <p class="small mute" style="margin:0">Тепло приходит и от заботы в приложении: дело +20, свидание +100, подарок +200, сбывшаяся хотелка +50, блюдо +40, фильм +30.${r ? ' Ваше тепло от заботы: ' + careOf(r).toLocaleString('ru-RU') + '.' : ''}</p>`;
   else body = `<div class="achs">${ACH.map(([id, n, d]) => `<div class="ach ${ach.has(id) ? 'on' : ''}"><span class="medal"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 16.9 6.1 20.2l1.3-6.6L2.5 9l6.6-.8z"/></svg></span><div><div class="t">${n}</div><div class="small mute">${d}</div></div></div>`).join('')}</div>`;
-  return `<section class="card hearth-card"><div class="row between"><h3 style="margin:0">Семейный очаг</h3><span class="pill">${esc(LVL[lvlIdx(lifetime())][1])}</span></div>
+  return `<section class="card hearth-card"><div class="row between"><h3 style="margin:0">Семейный очаг</h3><div class="row" style="gap:8px"><button class="sndbtn" data-act="snd" aria-pressed="${SND.on}" aria-label="${SND.on ? 'Выключить звук камина' : 'Включить звук камина'}" title="${SND.on ? 'Выключить звук' : 'Включить звук'}">${SPK(SND.on)}</button><span class="pill">${esc(LVL[lvlIdx(lifetime())][1])}</span></div></div>
     ${seg('gseg', [['fire', 'Очаг'], ['shop', 'Прокачка'], ['ach', `Награды ${ach.size}/${ACH.length}`]])}${body}</section>`;
 }
 function paintHearth() {
@@ -813,7 +876,7 @@ function tapHearth(e, el) {
   if (new Date().getHours() < 5) d.flags.night = 1;
   tapTimes = tapTimes.filter(t => now - t < 10000); tapTimes.push(now); if (tapTimes.length >= 30) d.flags.combo = 1;
   S.hearth = {...S.hearth, [r]: d}; hDirty = true; saveH();
-  paintHearth(); fxBurst();
+  paintHearth(); fxBurst(); sndTap();
   if (!reduced()) {
     const rc = el.getBoundingClientRect(), sp = document.createElement('span');
     sp.className = 'spark'; sp.textContent = '+' + gain;
@@ -1235,6 +1298,7 @@ const A = {
   del: b => { const k = b.dataset.col + b.dataset.id; if (armed !== k) return arm(k); armed = null; del(b.dataset.col, b.dataset.id); },
   close: closeSheet,
   tapHearth: (b, e) => tapHearth(e, b),
+  snd: sndToggle,
   buyUp,
 };
 function arm(k) { armed = k; render(); clearTimeout(armT); armT = setTimeout(() => { armed = null; render(); }, 3000); }
